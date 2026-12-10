@@ -17,7 +17,7 @@ The standalone Verilog and Cocotb benches each check all 256 switch settings. Op
 
 ## Tiny Tapeout configuration
 
-The design uses one 1 × 1 tile and the GF180MCU D PDK. `info.yaml` declares a clock frequency of zero and the top-level port `clk` is unused. LibreLane uses a 30 ns virtual reference for input-to-output timing analysis. The GDS, physical precheck, gate-level simulation and documentation workflows use Tiny Tapeout's `ttgf26g` action tag. Pushes trigger RTL tests, layout and documentation workflows. The official GDS workflow also publishes the submission bundle and layout preview artifacts.
+The design uses one 1 × 1 tile and the GF180MCU D PDK. `info.yaml` declares a clock frequency of zero and the top-level port `clk` is unused. LibreLane uses a 50 ns virtual reference for input-to-output timing analysis. The GDS, physical precheck, gate-level simulation and documentation workflows use Tiny Tapeout's `ttgf26g` action tag. Pushes trigger RTL tests, layout and documentation workflows. The official GDS workflow also publishes the submission bundle and layout preview artifacts.
 
 - [Official GF180 Verilog template](https://github.com/TinyTapeout/ttgf-verilog-template/tree/e0d770f2c5683019858465324f6a4c36e94504db)
 - [TTGF26g action release](https://github.com/TinyTapeout/tt-gds-action/tree/ttgf26g)
