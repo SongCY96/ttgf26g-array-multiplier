@@ -1,40 +1,40 @@
-# SPDX-FileCopyrightText: © 2024 Tiny Tapeout
-# SPDX-License-Identifier: Apache-2.0
+from itertools import product
 
 import cocotb
-from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles
+from cocotb.triggers import Timer
+
+# Reference glyphs by segment name, with a in bit 0 and decimal point in bit 7.
+GLYPHS = (
+    "abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc",
+    "abcdefg", "abcdfg", "abcefg", "cdefg", "adef", "bcdeg", "adefg", "aefg",
+)
 
 
 @cocotb.test()
-async def test_project(dut):
-    dut._log.info("Start")
-
-    # Set the clock period to 10 us (100 KHz)
-    clock = Clock(dut.clk, 10, unit="us")
-    cocotb.start_soon(clock.start())
-
-    # Reset
-    dut._log.info("Reset")
+async def all_switch_combinations(dut):
+    """Check every operand, digit-select and unused-switch combination."""
     dut.ena.value = 1
-    dut.ui_in.value = 0
-    dut.uio_in.value = 0
-    dut.rst_n.value = 0
-    await ClockCycles(dut.clk, 10)
+    dut.clk.value = 0
     dut.rst_n.value = 1
+    dut.uio_in.value = 0
 
-    dut._log.info("Test project behavior")
+    for a, b, select, unused in product(range(8), range(8), range(2), range(2)):
+        dut.ui_in.value = a | (b << 3) | (select << 6) | (unused << 7)
+        # Also allow unit-delay GF180 gate-level models to settle.
+        await Timer(100, unit="ns")
+        expected_product = a * b
+        digit = (expected_product >> 4) if select else (expected_product & 0xF)
+        expected_segments = sum(1 << "abcdefg".index(seg) for seg in GLYPHS[digit])
+        context = f"A={a} B={b} IN6={select} IN7={unused}"
 
-    # Set the input values you want to test
-    dut.ui_in.value = 20
-    dut.uio_in.value = 30
+        assert dut.uio_out.value == expected_product, (
+            f"{context}: expected uio_out={expected_product:#04x}, "
+            f"got {dut.uio_out.value}"
+        )
+        assert dut.uio_oe.value == 0x3F, f"{context}: got uio_oe={dut.uio_oe.value}"
+        assert dut.uo_out.value == expected_segments, (
+            f"{context}: digit {digit:X} expected uo_out={expected_segments:#04x}, "
+            f"got {dut.uo_out.value}"
+        )
 
-    # Wait for one clock cycle to see the output values
-    await ClockCycles(dut.clk, 1)
-
-    # The following assersion is just an example of how to check the output values.
-    # Change it to match the actual expected output of your module:
-    assert dut.uo_out.value == 50
-
-    # Keep testing the module by changing the input values, waiting for
-    # one or more clock cycles, and asserting the expected output values.
+    dut._log.info("Verified 256 switch combinations (64 operand pairs × 2 IN6 × 2 IN7)")

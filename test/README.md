@@ -1,47 +1,13 @@
-# Sample testbench for a Tiny Tapeout project
+# Simulation
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
+Use Icarus Verilog and the Python dependencies in `requirements.txt`.
 
-## Setting up
+| Command from the repo root | Result |
+| --- | --- |
+| `make -C test standalone` | Standalone Verilog asserts all expected outputs and writes `test/output/standalone.vcd`. |
+| `make -C test` | Cocotb runs the RTL and writes `test/results.xml` and `test/tb.fst`. |
+| `python -m cocotb_tools.check_results test/results.xml` | Returns a failing status when the Cocotb results contain failures. |
 
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
+Both benches exercise all 64 operand pairs, both IN6 states and both IN7 states, and compare all three output buses. `tb.gtkw` groups the key RTL signals for inspection. The VCD and FST also include the adder instance signals.
 
-## How to run
-
-To run the RTL simulation:
-
-```sh
-make -B
-```
-
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
-
-Then run:
-
-```sh
-make -B GATES=yes
-```
-
-If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
-
-```sh
-make -B FST=
-```
-
-This will generate `tb.vcd` instead of `tb.fst`.
-
-## How to view the waveform file
-
-Using GTKWave
-
-```sh
-gtkwave tb.fst tb.gtkw
-```
-
-Using Surfer
-
-```sh
-surfer tb.fst
-```
+For gate-level testing, place the powered netlist from the Tiny Tapeout GDS run at `test/gate_level_netlist.v`, set `PDK_ROOT` to the installed GF180 PDK root, and run `make -C test GATES=yes` followed by the XML check. The official workflow supplies both inputs.
